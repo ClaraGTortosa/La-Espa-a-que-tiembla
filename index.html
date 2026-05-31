@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>España tiembla: el mapa sísmico de la Península Ibérica</title>
+  <style>
+    /* ── Reset & base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --negro:    #0d0d0d;
+      --gris-osc: #1a1a2e;
+      --gris-med: #16213e;
+      --gris-cla: #0f3460;
+      --acento:   #e94560;
+      --acento2:  #f5a623;
+      --blanco:   #f0f0f0;
+      --texto:    #d4d4d4;
+      --verde:    #2ecc71;
+      --naranja:  #f39c12;
+      --rojo:     #e74c3c;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--negro);
+      color: var(--texto);
+      font-family: 'Georgia', serif;
+      line-height: 1.7;
+      overflow-x: hidden;
+    }
+
+    /* ── Tipografía ── */
+    h1, h2, h3 { font-family: 'Georgia', serif; color: var(--blanco); }
+    h1 { font-size: clamp(2rem, 5vw, 3.8rem); line-height: 1.15; }
+    h2 { font-size: clamp(1.4rem, 3vw, 2.2rem); margin-bottom: 1rem; }
+    h3 { font-size: 1.1rem; color: var(--acento2); margin-bottom: 0.5rem; }
+    p  { margin-bottom: 1.2rem; font-size: 1.05rem; }
+    a  { color: var(--acento2); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ── Barra de progreso ── */
+    #progress-bar {
+      position: fixed;
+      top: 0; left: 0;
+      height: 3px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--acento), var(--acento2));
+      z-index: 9999;
+      transition: width 0.1s linear;
+    }
+
+    /* ── Navegación ── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 1000;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.8rem 2rem;
+      background: rgba(13,13,13,0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid rgba(233,69,96,0.3);
+    }
+
+    .nav-logo {
+      font-size: 0.85rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--acento);
+      font-family: 'Georgia', serif;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 1.8rem;
+      list-style: none;
+    }
+
+    .nav-links a {
+      font-size: 0.8rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--texto);
+      transition: color 0.2s;
+    }
+
+    .nav-links a:hover { color: var(--acento); text-decoration: none; }
+
+    /* ── Hero ── */
+    #hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 6rem 8% 4rem;
+      background:
+        radial-gradient(ellipse at 70% 60%, rgba(233,69,96,0.12) 0%, transparent 60%),
+        radial-gradient(ellipse at 20% 30%, rgba(245,166,35,0.08) 0%, transparent 50%),
+        var(--negro);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-kicker {
+      font-size: 0.8rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--acento);
+      margin-bottom: 1.2rem;
+    }
+
+    .hero-title {
+      max-width: 750px;
+      margin-bottom: 1.5rem;
+    }
+
+    .hero-title em {
+      color: var(--acento);
+      font-style: normal;
+    }
+
+    .hero-subtitle {
+      max-width: 580px;
+      font-size: 1.15rem;
+      color: var(--texto);
+      margin-bottom: 2.5rem;
+    }
+
+    .hero-stats {
+      display: flex;
+      gap: 3rem;
+      margin-bottom: 3rem;
+    }
+
+    .stat-item { text-align: left; }
+    .stat-num {
+      font-size: 2.4rem;
+      font-weight: bold;
+      color: var(--blanco);
+      line-height: 1;
+    }
+    .stat-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--acento2);
+    }
+
+    .scroll-cta {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 0.8rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--texto);
+      animation: bounce 2s infinite;
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50%       { transform: translateY(6px); }
+    }
+
+    .hero-wave {
+      position: absolute;
+      bottom: -2px; left: 0; right: 0;
+      height: 80px;
+      background: linear-gradient(to bottom, transparent, var(--negro));
+    }
+
+    /* ── Secciones generales ── */
+    section {
+      padding: 6rem 8%;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .section-number {
+      font-size: 0.72rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--acento);
+      margin-bottom: 0.6rem;
+    }
+
+    .divider {
+      width: 60px;
+      height: 3px;
+      background: linear-gradient(90deg, var(--acento), var(--acento2));
+      margin: 1.5rem 0 2rem;
+    }
+
+    /* ── Sección 1: El país que tiembla ── */
+    #contexto {
+      background:
+        radial-gradient(ellipse at 80% 50%, rgba(15,52,96,0.4) 0%, transparent 60%),
+        var(--negro);
+      max-width: 100%;
+      padding: 6rem 8%;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4rem;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 768px) {
+      .two-col { grid-template-columns: 1fr; gap: 2rem; }
+      nav { padding: 0.8rem 1rem; }
+      .nav-links { gap: 1rem; }
+      .hero-stats { flex-wrap: wrap; gap: 1.5rem; }
+      section { padding: 4rem 5%; }
+    }
+
+    /* ── Mapa ── */
+    #mapa {
+      max-width: 100%;
+      padding: 0;
+      background: var(--gris-osc);
+    }
+
+    .map-header {
+      padding: 4rem 8% 2rem;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .map-legend {
+      display: flex;
+      gap: 2rem;
+      flex-wrap: wrap;
+      margin-bottom: 2rem;
+      padding: 0 8%;
+      max-width: 1400px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.85rem;
+    }
+
+    .legend-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .map-container {
+      width: 100%;
+      height: 600px;
+      border-top: 1px solid rgba(233,69,96,0.2);
+      border-bottom: 1px solid rgba(233,69,96,0.2);
+    }
+
+    .map-container iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+
+    .map-caption {
+      padding: 1rem 8%;
+      font-size: 0.8rem;
+      color: #777;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    /* ── Sección 3: Grandes seísmos ── */
+    #eventos {
+      max-width: 100%;
+      padding: 6rem 8%;
+      background:
+        radial-gradient(ellipse at 20% 80%, rgba(233,69,96,0.08) 0%, transparent 50%),
+        var(--negro);
+    }
+
+    .eventos-intro {
+      max-width: 700px;
+      margin-bottom: 4rem;
+    }
+
+    .timeline {
+      max-width: 900px;
+      position: relative;
+    }
+
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 28px;
+      top: 0; bottom: 0;
+      width: 2px;
+      background: linear-gradient(to bottom, var(--acento), var(--acento2), transparent);
+    }
+
+    .timeline-item {
+      display: flex;
+      gap: 2rem;
+      margin-bottom: 3rem;
+      position: relative;
+    }
+
+    .timeline-dot {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 0.85rem;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 1;
+      border: 2px solid;
+    }
+
+    .dot-rojo    { background: rgba(231,76,60,0.2);   border-color: var(--rojo);    color: var(--rojo); }
+    .dot-naranja { background: rgba(243,156,18,0.2);  border-color: var(--naranja); color: var(--naranja); }
+    .dot-amarillo{ background: rgba(245,221,34,0.15); border-color: #f1c40f;        color: #f1c40f; }
+
+    .timeline-content { padding-top: 0.5rem; }
+    .timeline-content p { margin-bottom: 0; }
+
+    .timeline-meta {
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--acento);
+      margin-bottom: 0.3rem;
+    }
+
+    /* ── Sección 4: Zonas en riesgo ── */
+    #zonas {
+      max-width: 100%;
+      padding: 6rem 8%;
+      background: var(--gris-osc);
+    }
+
+    .zonas-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.5rem;
+      margin-top: 3rem;
+      max-width: 1100px;
+    }
+
+    .zona-card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(233,69,96,0.2);
+      border-radius: 4px;
+      padding: 1.8rem;
+      transition: border-color 0.3s, background 0.3s;
+    }
+
+    .zona-card:hover {
+      border-color: var(--acento);
+      background: rgba(233,69,96,0.06);
+    }
+
+    /* ── Popup imagen zona ── */
+    .zona-card { position: relative; cursor: default; }
+
+    .zona-popup {
+      display: none;
+      position: absolute;
+      bottom: calc(100% + 12px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: 280px;
+      background: #111;
+      border: 1px solid var(--acento);
+      border-radius: 6px;
+      overflow: hidden;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.7);
+      z-index: 100;
+      pointer-events: none;
+    }
+
+    .zona-popup img {
+      width: 100%;
+      height: 160px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .zona-popup .popup-caption {
+      padding: 0.5rem 0.7rem;
+      font-size: 0.72rem;
+      color: #888;
+      line-height: 1.4;
+    }
+
+    /* flecha */
+    .zona-popup::after {
+      content: '';
+      position: absolute;
+      bottom: -7px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 12px; height: 12px;
+      background: #111;
+      border-right: 1px solid var(--acento);
+      border-bottom: 1px solid var(--acento);
+      transform: translateX(-50%) rotate(45deg);
+    }
+
+    .zona-card:hover .zona-popup { display: block; }
+
+    .zona-num {
+      font-size: 2rem;
+      font-weight: bold;
+      color: var(--acento);
+      line-height: 1;
+      margin-bottom: 0.3rem;
+    }
+
+    /* ── Sección 5: Cierre ── */
+    #cierre {
+      max-width: 100%;
+      padding: 7rem 8%;
+      text-align: center;
+      background:
+        radial-gradient(ellipse at 50% 50%, rgba(233,69,96,0.1) 0%, transparent 60%),
+        var(--negro);
+    }
+
+    .cierre-inner { max-width: 700px; margin: 0 auto; }
+
+    .cierre-quote {
+      font-size: clamp(1.3rem, 2.5vw, 1.8rem);
+      line-height: 1.5;
+      color: var(--blanco);
+      margin-bottom: 2rem;
+      font-style: italic;
+    }
+
+    .cierre-quote em { color: var(--acento); font-style: normal; }
+
+    /* ── Footer ── */
+    footer {
+      background: #080808;
+      border-top: 1px solid rgba(255,255,255,0.06);
+      padding: 2.5rem 8%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      font-size: 0.8rem;
+      color: #555;
+    }
+
+    /* ── Scroll reveal ── */
+    .reveal {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .reveal-delay-1 { transition-delay: 0.15s; }
+    .reveal-delay-2 { transition-delay: 0.3s; }
+    .reveal-delay-3 { transition-delay: 0.45s; }
+  </style>
+</head>
+<body>
+
+<!-- Barra de progreso -->
+<div id="progress-bar"></div>
+
+<!-- Navegación -->
+<nav>
+  <span class="nav-logo">España Tiembla</span>
+  <ul class="nav-links">
+    <li><a href="#contexto">El país</a></li>
+    <li><a href="#mapa">El mapa</a></li>
+    <li><a href="#zonas">Las zonas</a></li>
+    <li><a href="#eventos">Los seísmos</a></li>
+    <li><a href="#cierre">Conclusión</a></li>
+  </ul>
+</nav>
+
+<!-- ══════════════════════════════════════
+     SECCIÓN 0 — HERO
+═══════════════════════════════════════ -->
+<section id="hero">
+  <p class="hero-kicker">Periodismo de datos · Sismicidad · Península Ibérica</p>
+  <h1 class="hero-title">
+    <em>España tiembla:</em><br>
+    el mapa sísmico de<br>la Península Ibérica
+  </h1>
+  <p class="hero-subtitle">
+    Desde el terremoto de Lorca de 2011 hasta los seísmos del Golfo de Cádiz,
+    la Península Ibérica es un territorio en constante movimiento.
+    Este es su mapa.
+  </p>
+  <div class="hero-stats">
+    <div class="stat-item">
+      <div class="stat-num">647</div>
+      <div class="stat-label">Grandes seísmos<br>desde 2000</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">6,3</div>
+      <div class="stat-label">Máxima magnitud<br>registrada (Alborán, 2016)</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">3</div>
+      <div class="stat-label">Zonas sísmicas<br>de alta actividad</div>
+    </div>
+  </div>
+  <div class="scroll-cta">
+    <span>Desplázate para explorar</span>
+    <span>↓</span>
+  </div>
+  <div class="hero-wave"></div>
+</section>
+
+<!-- ══════════════════════════════════════
+     SECCIÓN 1 — CONTEXTO
+═══════════════════════════════════════ -->
+<section id="contexto">
+  <div class="two-col">
+    <div class="reveal">
+      <p class="section-number">01 — El país que tiembla</p>
+      <h2>España no es un país sísmicamente tranquilo</h2>
+      <div class="divider"></div>
+      <p>
+        La Península Ibérica se asienta sobre la convergencia de las placas Euroasiática y Africana. Ese rozamiento genera una actividad sísmica continua que el Instituto Geográfico Nacional registra a diario. Desde el año 2000, se han producido más de <strong style="color:var(--blanco)">600 terremotos de magnitud ≥ 4,5</strong> en la región — el umbral a partir del cual un seísmo empieza a sentirse en superficie.
+      </p>
+    </div>
+    <div class="reveal reveal-delay-1">
+      <p class="section-number" style="visibility:hidden">—</p>
+      <h2 style="color:var(--acento2)">La tectónica que lo explica</h2>
+      <div class="divider"></div>
+      <p>
+        Al sur, África empuja hacia el norte. Al oeste, el Atlántico guarda la memoria del terremoto de Lisboa de 1755 — magnitud estimada de 8,5, tsunami incluido. La sismicidad resultante no se distribuye al azar: se concentra en Granada y Málaga, en Murcia y Almería, y en el Golfo de Cádiz.
+      </p>
+      <p>
+        El mapa que sigue no es un archivo histórico. Es el retrato de un país que, bajo sus ciudades, no ha dejado de moverse.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     SECCIÓN 2 — MAPA INTERACTIVO
+═══════════════════════════════════════ -->
+<section id="mapa" style="padding:0; max-width:100%;">
+
+  <div class="map-header reveal">
+    <p class="section-number">02 — El mapa interactivo</p>
+    <h2>Más de 600 seísmos, sobre el territorio</h2>
+    <div class="divider"></div>
+    <p style="max-width:680px; color:var(--texto)">
+      Cada punto es un terremoto de magnitud ≥ 4,5 registrado desde el año 2000.
+      El color indica la intensidad. Los polígonos delimitan las tres zonas de mayor actividad sísmica.
+      Haz clic sobre cualquier punto para ver los datos del evento.
+    </p>
+  </div>
+
+  <div class="map-legend reveal">
+    <div class="legend-item">
+      <div class="legend-dot" style="background:#f1c40f"></div>
+      <span>Magnitud 4,5–4,9</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot" style="background:var(--naranja)"></div>
+      <span>Magnitud 5,0–5,9</span>
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot" style="background:var(--rojo)"></div>
+      <span>Magnitud ≥ 6,0</span>
+    </div>
+    <div class="legend-item" style="margin-left:1rem; border-left:1px solid #333; padding-left:1rem;">
+      <div style="width:20px; height:14px; border:2px solid var(--acento2); border-radius:2px; opacity:0.7;"></div>
+      <span>Zona sísmica activa</span>
+    </div>
+  </div>
+
+  <div class="map-container">
+    <iframe
+      allowfullscreen
+      allow="geolocation"
+      src="https://umap.openstreetmap.fr/es/map/espana-grandes-sismos-en-el-sxxi_1415046?scaleControl=false&miniMap=false&scrollWheelZoom=true&zoomControl=true&editMode=disabled&moreControl=true&searchControl=null&tilelayersControl=null&embedControl=null&datalayersControl=true&onLoadPanel=none&captionBar=false&captionMenus=true">
+    </iframe>
+  </div>
+
+  <p class="map-caption">
+    Fuente: Instituto Geográfico Nacional (IGN) · Catálogo sísmico 2000–2025 · Magnitud ≥ 4,5 ·
+    Visualización: uMap / OpenStreetMap contributors
+  </p>
+
+</section>
+
+<!-- ══════════════════════════════════════
+     SECCIÓN 3 — ZONAS EN RIESGO
+═══════════════════════════════════════ -->
+<section id="zonas">
+  <div class="reveal">
+    <p class="section-number">03 — Geografía del riesgo</p>
+    <h2>Las tres zonas que concentran la actividad</h2>
+    <div class="divider"></div>
+    <p style="max-width:680px;">
+      La actividad sísmica en la Península no se distribuye al azar. Tres zonas, visibles en el mapa,
+      concentran la mayor parte de los eventos registrados y acumulan el mayor potencial de riesgo
+      para la población.
+    </p>
+  </div>
+
+  <div class="zonas-grid">
+
+    <div class="zona-card reveal" data-wiki="2010_Granada_earthquake">
+      <div class="zona-num">01</div>
+      <h3>Sur de Granada y Málaga</h3>
+      <p>
+        La zona más activa sísmicamente de toda la Península. La convergencia de las placas
+        Euroasiática y Africana genera aquí una actividad casi continua. La región acumula
+        el mayor número de seísmos registrados y ha producido varios de los eventos más
+        energéticos del siglo.
+      </p>
+      <div class="zona-popup">
+        <img src="" alt="Terremoto sur de Granada" />
+        <div class="popup-caption">Terremoto de Granada, 2010 · mag. 6,2</div>
+      </div>
+    </div>
+
+    <div class="zona-card reveal reveal-delay-1" data-wiki="2011_Lorca_earthquakes">
+      <div class="zona-num">02</div>
+      <h3>Almería y Murcia</h3>
+      <p>
+        Zona de fallas activas que incluye el área de Lorca, escenario del terremoto más destructivo
+        en términos humanos del siglo XXI en España. La combinación de sismicidad superficial y
+        construcción en zonas de riesgo hace de esta región la más vulnerable del territorio nacional.
+      </p>
+      <div class="zona-popup">
+        <img src="" alt="Terremoto de Lorca, 2011" />
+        <div class="popup-caption">Terremoto de Lorca, 2011 · mag. 5,1 · 9 víctimas</div>
+      </div>
+    </div>
+
+    <div class="zona-card reveal reveal-delay-2" data-wiki="1755_Lisbon_earthquake">
+      <div class="zona-num">03</div>
+      <h3>Golfo de Cádiz y Cabo de San Vicente</h3>
+      <p>
+        La zona de mayor potencial sísmico extremo de toda la región. Aquí, la subducción de la
+        placa Africana bajo la Euroasiática generó el terremoto de Lisboa de 1755. Los modelos
+        científicos actuales no descartan un evento de magnitud similar en el futuro, con
+        consecuencias tsunamigénicas para las costas del suroeste español y portugués.
+      </p>
+      <div class="zona-popup">
+        <img src="" alt="Terremoto de Lisboa, 1755" />
+        <div class="popup-caption">Terremoto de Lisboa, 1755 · mag. estimada 8,5</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     SECCIÓN 4 — GRANDES SEÍSMOS
+═══════════════════════════════════════ -->
+<section id="eventos">
+
+  <div class="eventos-intro reveal">
+    <p class="section-number">04 — Los que se recuerdan</p>
+    <h2>Cuatro seísmos que marcaron el siglo</h2>
+    <div class="divider"></div>
+    <p>
+      Entre los más de 600 grandes terremotos registrados desde 2000, hay cuatro que merecen
+      una lectura detenida. No solo por su magnitud, sino por lo que revelaron sobre
+      la vulnerabilidad sísmica del territorio español y las lecciones que dejaron sin aprender.
+    </p>
+  </div>
+
+  <div class="timeline">
+
+    <div class="timeline-item reveal">
+      <div class="timeline-dot dot-rojo">6,3</div>
+      <div class="timeline-content">
+        <p class="timeline-meta">25 de enero de 2016 · Alborán Sur</p>
+        <h3>El mayor seísmo del siglo en la región</h3>
+        <p>
+          El terremoto de Alborán de 2016, con magnitud 6,3, fue el más potente registrado en el
+          entorno de la Península Ibérica en el siglo XXI. Se sintió en buena parte del sur de España
+          y el norte de África. Ninguna víctima mortal, pero un recordatorio contundente: el mar
+          de Alborán es una de las zonas sísmicamente más activas de todo el Mediterráneo occidental.
+        </p>
+      </div>
+    </div>
+
+    <div class="timeline-item reveal reveal-delay-1">
+      <div class="timeline-dot dot-rojo">6,2</div>
+      <div class="timeline-content">
+        <p class="timeline-meta">11 de abril de 2010 · Sur de Granada</p>
+        <h3>Granada, el foco sísmico permanente</h3>
+        <p>
+          El seísmo del 11 de abril de 2010, con epicentro al sur de Nigüelas (Granada), alcanzó
+          una magnitud de 6,2 y se sintió en prácticamente toda Andalucía. No causó víctimas mortales,
+          pero dejó daños materiales y evacuaciones. Granada acumula la mayor densidad de seísmos
+          de toda la Península: su posición en la zona de colisión entre las placas Euroasiática
+          y Africana hace que el suelo no deje de moverse.
+        </p>
+      </div>
+    </div>
+
+    <div class="timeline-item reveal reveal-delay-2">
+      <div class="timeline-dot dot-rojo">5,1</div>
+      <div class="timeline-content">
+        <p class="timeline-meta">11 de mayo de 2011 · Lorca, Murcia</p>
+        <h3>Lorca: el seísmo previo que nadie evacuó y el terremoto que sí mató</h3>
+        <p>
+          Esa mañana, Lorca ya había temblado. Un seísmo precursor de magnitud 4,5 sacudió la ciudad
+          horas antes del golpe definitivo. No hubo alerta, no hubo evacuación. Cuando llegó el
+          terremoto principal — magnitud 5,1, epicentro a apenas 1,9 kilómetros de profundidad —
+          muchas personas estaban en la calle o habían regresado a edificios ya dañados.
+        </p>
+        <figure style="margin: 1.2rem 0;">
+          <img
+            id="lorca-img"
+            alt="Daños en Lorca tras el terremoto del 11 de mayo de 2011"
+            style="width:100%; max-width:600px; border-radius:4px; display:none;"
+            loading="lazy"
+          />
+          <figcaption id="lorca-caption" style="font-size:0.75rem; color:#666; margin-top:0.5rem; display:none;">
+            Daños en Lorca tras el terremoto del 11 de mayo de 2011.
+            Imagen: Wikipedia / Wikimedia Commons
+          </figcaption>
+        </figure>
+        <p>
+          Con una magnitud de 5,1, no fue el más grande del siglo. Fue el más mortífero: nueve personas
+          perdieron la vida y más de 300 resultaron heridas. La clave estaba en la profundidad — a menos
+          de dos kilómetros, la energía no tiene tiempo de atenuarse. Lorca demostró que en sismología,
+          la profundidad importa tanto como la magnitud, y que la capacidad de anticipación y respuesta
+          ante emergencias sísmicas en zonas de riesgo conocido sigue siendo una asignatura pendiente.
+        </p>
+      </div>
+    </div>
+
+    <div class="timeline-item reveal reveal-delay-3">
+      <div class="timeline-dot dot-naranja">5,9</div>
+      <div class="timeline-content">
+        <p class="timeline-meta">12 de febrero de 2007 · Cabo de San Vicente</p>
+        <h3>El Atlántico, siempre presente</h3>
+        <p>
+          El terremoto de febrero de 2007, con magnitud 5,9 y epicentro frente al Cabo de San Vicente,
+          recordó que el Atlántico no es un mar tranquilo. Esta zona, donde se produjo
+          el catastrófico seísmo de Lisboa de 1755, acumula una actividad sísmica sostenida.
+          Los modelos científicos no descartan que pueda generar en el futuro un seísmo de gran
+          magnitud con potencial tsunamigénico para las costas del suroeste español.
+        </p>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     SECCIÓN 5 — CIERRE
+═══════════════════════════════════════ -->
+<section id="cierre">
+  <div class="cierre-inner reveal">
+    <p class="section-number" style="text-align:center;">05 — Conclusión</p>
+    <div class="divider" style="margin:1rem auto 2rem;"></div>
+    <p class="cierre-quote">
+      "Los terremotos no matan. <em>Matan los edificios mal construidos</em>,
+      los planes de emergencia que no existen y la normalización del riesgo
+      en territorios que llevan siglos temblando."
+    </p>
+    <p>
+      España tiene un riesgo sísmico real, documentado y geográficamente concentrado.
+      Los datos del Instituto Geográfico Nacional lo certifican cada día: en algún punto
+      de la Península, el suelo se mueve.
+    </p>
+    <p>
+      La pregunta no es si habrá un terremoto significativo. La pregunta es si estaremos
+      preparados cuando llegue.
+    </p>
+    <p style="color:#666; font-size:0.9rem; margin-top:2rem;">
+      Los datos utilizados en este proyecto proceden del catálogo sísmico del
+      <a href="https://www.ign.es" target="_blank" rel="noopener">Instituto Geográfico Nacional (IGN)</a>,
+      organismo dependiente del Ministerio de Transportes y Movilidad Sostenible de España.
+    </p>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     FOOTER
+═══════════════════════════════════════ -->
+<footer>
+  <span>Fuente: Instituto Geográfico Nacional · Catálogo sísmico 2000–2025</span>
+  <span>Proyecto Desafío 2 | 11º Curso Visualización de datos | RTVE | HAZ &nbsp;·&nbsp; Clara Gª Tortosa 2026</span>
+</footer>
+
+<!-- ══════════════════════════════════════
+     SCRIPTS
+═══════════════════════════════════════ -->
+<script>
+  // Imágenes desde Wikipedia API: sección Lorca (timeline) y tarjetas de zonas
+  function loadWikiImage(articleTitle, imgEl) {
+    if (!imgEl || imgEl.dataset.loaded) return;
+    imgEl.dataset.loaded = 'true';
+    fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(articleTitle)}`)
+      .then(r => r.json())
+      .then(data => {
+        const thumb = data.thumbnail || data.originalimage;
+        if (thumb && thumb.source) imgEl.src = thumb.source;
+      })
+      .catch(() => {});
+  }
+
+  // Imagen Lorca en el timeline
+  const lorcaImg = document.getElementById('lorca-img');
+  const lorcaCap = document.getElementById('lorca-caption');
+  fetch('https://en.wikipedia.org/api/rest_v1/page/summary/2011_Lorca_earthquakes')
+    .then(r => r.json())
+    .then(data => {
+      const thumb = data.thumbnail || data.originalimage;
+      if (lorcaImg && thumb && thumb.source) {
+        lorcaImg.src = thumb.source;
+        lorcaImg.style.display = 'block';
+        lorcaCap.style.display = 'block';
+      }
+    })
+    .catch(() => {});
+
+  // Imágenes en hover de tarjetas de zonas
+  document.querySelectorAll('.zona-card[data-wiki]').forEach(card => {
+    const wiki  = card.dataset.wiki;
+    const img   = card.querySelector('.zona-popup img');
+    card.addEventListener('mouseenter', () => loadWikiImage(wiki, img));
+  });
+
+  // Barra de progreso
+  window.addEventListener('scroll', () => {
+    const scrollTop    = window.scrollY;
+    const docHeight    = document.documentElement.scrollHeight - window.innerHeight;
+    const pct          = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+    document.getElementById('progress-bar').style.width = pct + '%';
+  });
+
+  // Scroll reveal
+  const revealEls = document.querySelectorAll('.reveal');
+  const observer  = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.12 });
+
+  revealEls.forEach(el => observer.observe(el));
+</script>
+
+</body>
+</html>
